@@ -1,9 +1,11 @@
+import { useAuth } from "@pollinations/sdk/react";
 import { useState } from "react";
 import InputBox from "./components/InputBox";
 import OutputSection from "./components/OutputSection";
 import ImageDisplay from "./components/ImageDisplay";
 
 export default function App() {
+  const { apiKey, error, logout } = useAuth();
   const [oppositePrompt, setOppositePrompt] = useState("");
   const [imageUrl, setImageUrl] = useState("");
   const [loadingText, setLoadingText] = useState(false);
@@ -17,7 +19,11 @@ export default function App() {
             <span className="text-4xl">🎭</span>
             <span className="font-semibold tracking-tight">Opposite Prompt Generator - Semantic Inversion Tool</span>
           </div>
-          <div className="text-sm opacity-80">Pollinations.ai</div>
+          {apiKey && (
+            <button type="button" className="text-sm underline" onClick={logout}>
+              Disconnect Pollinations
+            </button>
+          )}
         </div>
       </header>
 
@@ -32,6 +38,7 @@ export default function App() {
             </p>
           </div>
 
+          {error && <p role="alert">{error.message}</p>}
           <InputBox
             setOppositePrompt={setOppositePrompt}
             setImageUrl={setImageUrl}

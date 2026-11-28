@@ -1,3 +1,5 @@
+import { Pollinations } from "@pollinations/sdk";
+import { useAuth } from "@pollinations/sdk/react";
 import { useState } from "react";
 import { toast } from "sonner";
 
@@ -9,12 +11,17 @@ export default function InputBox({
     loadingText,
     loadingImage,
 }) {
+    const { apiKey, isHydrated, login } = useAuth();
     const [prompt, setPrompt] = useState("");
     const isBusy = loadingText || loadingImage;
     const charLimit = 200;
 
     const handleGenerate = async (e) => {
         e?.preventDefault?.();
+        if (!apiKey) {
+            login();
+            return;
+        }
         const trimmed = prompt.trim();
 
         if (!trimmed) {
@@ -32,49 +39,26 @@ export default function InputBox({
         setImageUrl("");
 
         try {
-            const response = await fetch("https://gen.pollinations.ai/text", {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({
-                    model: "openai",
-                    messages: [
-                        {
-                            role: "system",
-                            content:
-                                "Transform the following image prompt into its semantic opposite. Invert key attributes such as mood, lighting, subject, and environment. Respond ONLY with a short descriptive phrase (5 - 10 words), not a sentence or story. Do NOT include people, gender, or emotions unless explicitly in the original prompt. Examples: happy young woman in summer dress → sad elderly man in winter coat; bright sunny beach → dark rainy forest; cute fluffy puppy → fierce scaly dragon. Return ONLY the transformed phrase.",
-                        },
-                        { role: "user", content: trimmed },
-                    ],
-                    jsonMode: false,
-                }),
-            });
-
-            const oppositePrompt = await response.text();
-
-            if (!response.ok || !oppositePrompt.trim()) {
-                throw new Error(
-                    `Text API failed with status ${response.status}`,
-                );
-            }
+            const pollinations = new Pollinations({ apiKey });
+            const oppositePrompt = (await pollinations.text(trimmed, {
+                model: "openai/gpt-5.4-nano",
+                systemPrompt: "Transform the following image prompt into its semantic opposite. Invert key attributes such as mood, lighting, subject, and environment. Respond ONLY with a short descriptive phrase (5 - 10 words), not a sentence or story. Do NOT include people, gender, or emotions unless explicitly in the original prompt. Examples: happy young woman in summer dress → sad elderly man in winter coat; bright sunny beach → dark rainy forest; cute fluffy puppy → fierce scaly dragon. Return ONLY the transformed phrase.",
+            })).trim();
+            if (!oppositePrompt) throw new Error("The model returned an empty prompt.");
 
             setOppositePrompt(oppositePrompt);
             setLoadingText(false);
             toast.success("Opposite prompt generated");
 
-            // Prepare image URL and show after a small delay to let UI breathe
-            const imgUrl = `https://image.pollinations.ai/prompt/${encodeURIComponent(
-                oppositePrompt,
-            )}`;
-
-            setTimeout(() => {
-                setImageUrl(imgUrl);
-                setLoadingImage(false);
-            }, 800);
-        } catch (err) {
-            console.error("API error:", err);
+            const imageUrl = await pollinations.imageUrl(oppositePrompt, {
+                model: "black-forest-labs/flux.1-schnell",
+            });
+            setImageUrl(imageUrl);
+        } catch (error) {
+            toast.error(error.message || "Failed to generate.");
+        } finally {
             setLoadingText(false);
             setLoadingImage(false);
-            toast.error("Failed to generate. See console for details.");
         }
     };
 
@@ -121,7 +105,7 @@ export default function InputBox({
             <div className="flex items-center gap-3">
                 <button
                     type="submit"
-                    disabled={isBusy}
+                    disabled={!isHydrated || isBusy}
                     className="inline-flex items-center justify-center gap-2 bg-gradient-to-r from-pink-500 to-purple-600 hover:from-pink-600 hover:to-purple-700 disabled:from-pink-500/50 disabled:to-purple-600/50 px-5 sm:px-6 py-3 rounded-2xl font-semibold transition-all duration-300 shadow-lg disabled:cursor-not-allowed"
                 >
                     {isBusy ? (
@@ -135,7 +119,7 @@ export default function InputBox({
                         </>
                     ) : (
                         <>
-                            <span>Generate Opposite</span>
+                            <span>{apiKey ? "Generate Opposite" : "Connect Pollinations"}</span>
                             <span aria-hidden>🎭</span>
                         </>
                     )}
