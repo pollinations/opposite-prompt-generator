@@ -2,14 +2,13 @@ import { useAuth } from "@pollinations/sdk/react";
 import { useState } from "react";
 import InputBox from "./components/InputBox";
 import OutputSection from "./components/OutputSection";
-import ImageDisplay from "./components/ImageDisplay";
+import VisualDisplay from "./components/VisualDisplay";
 
 export default function App() {
   const { apiKey, error, logout } = useAuth();
   const [oppositePrompt, setOppositePrompt] = useState("");
-  const [imageUrl, setImageUrl] = useState("");
-  const [loadingText, setLoadingText] = useState(false);
-  const [loadingImage, setLoadingImage] = useState(false);
+  const [media, setMedia] = useState(null);
+  const [isGenerating, setIsGenerating] = useState(false);
 
   return (
     <div className="min-h-screen text-white bg-gradient-to-br from-indigo-900 via-purple-800 to-pink-600">
@@ -34,23 +33,21 @@ export default function App() {
               Opposite Prompt Generator
             </h1>
             <p className="text-purple-200 max-w-md mx-auto">
-              Transform any image prompt into its semantic opposite and visualize the result
+              Describe a scene and get its visual opposite. Generation uses your Pollinations balance.
             </p>
           </div>
 
           {error && <p role="alert">{error.message}</p>}
           <InputBox
             setOppositePrompt={setOppositePrompt}
-            setImageUrl={setImageUrl}
-            setLoadingText={setLoadingText}
-            setLoadingImage={setLoadingImage}
-            loadingText={loadingText}
-            loadingImage={loadingImage}
+            setMedia={setMedia}
+            setIsGenerating={setIsGenerating}
+            isGenerating={isGenerating}
           />
 
-          <OutputSection oppositePrompt={oppositePrompt} loading={loadingText} />
+          <OutputSection oppositePrompt={oppositePrompt} loading={isGenerating} />
 
-          <ImageDisplay imageUrl={imageUrl} loading={loadingImage} />
+          <VisualDisplay key={media?.url} media={media} loading={isGenerating} />
         </div>
       </main>
 

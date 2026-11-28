@@ -1,14 +1,11 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { toast } from "sonner";
 
-export default function ImageDisplay({ imageUrl, loading }) {
-  const [src, setSrc] = useState(imageUrl);
+export default function VisualDisplay({ media, loading }) {
+  const mediaUrl = media?.url;
+  const isVideo = media?.type.startsWith("video/");
+  const [src, setSrc] = useState(mediaUrl);
   const [imgError, setImgError] = useState(false);
-
-  useEffect(() => {
-    setSrc(imageUrl);
-    setImgError(false);
-  }, [imageUrl]);
 
   const handleOpen = () => {
     if (!src) return;
@@ -19,7 +16,7 @@ export default function ImageDisplay({ imageUrl, loading }) {
     if (!src) return;
     try {
       await navigator.clipboard.writeText(src);
-      toast.success("Image URL copied");
+      toast.success("Visual URL copied");
     } catch (err) {
       console.error("Copy URL failed:", err);
       toast.error("Failed to copy URL");
@@ -35,7 +32,15 @@ export default function ImageDisplay({ imageUrl, loading }) {
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = "opposite-image.jpg";
+      const extension = {
+        "image/gif": "gif",
+        "image/jpeg": "jpg",
+        "image/png": "png",
+        "image/svg+xml": "svg",
+        "image/webp": "webp",
+        "video/mp4": "mp4",
+      }[media.type];
+      a.download = extension ? `opposite.${extension}` : "opposite";
       document.body.appendChild(a);
       a.click();
       a.remove();
@@ -48,41 +53,48 @@ export default function ImageDisplay({ imageUrl, loading }) {
   };
 
   const handleRetry = () => {
-    if (!imageUrl) return;
-    const bust = (imageUrl.includes("?") ? "&" : "?") + "t=" + Date.now();
-    setSrc(imageUrl + bust);
+    if (!mediaUrl) return;
+    const bust = (mediaUrl.includes("?") ? "&" : "?") + "t=" + Date.now();
+    setSrc(mediaUrl + bust);
     setImgError(false);
   };
 
   return (
     <div className="mt-8 flex flex-col items-center w-full">
-      <h2 className="text-xl font-bold mb-4 text-purple-200">🖼️ Generated Image</h2>
+      <h2 className="text-xl font-bold mb-4 text-purple-200">🖼️ Generated Visual</h2>
 
       {loading ? (
         <div className="relative w-80 h-80 rounded-2xl border-2 border-dashed border-white/20 bg-white/10 backdrop-blur-sm overflow-hidden">
           <div className="absolute inset-0 animate-pulse bg-gradient-to-br from-white/10 via-white/5 to-transparent" />
           <div className="absolute bottom-4 left-1/2 -translate-x-1/2 text-purple-200/90 text-sm">
-            Generating image...
+            Generating visual…
           </div>
         </div>
       ) : src && !imgError ? (
         <div className="relative group">
-          <img
-            src={src}
-            alt="Generated opposite of your prompt"
-            className="w-80 h-80 object-cover rounded-2xl shadow-2xl border border-white/30 transition-all duration-300"
-            onError={() => {
-              setImgError(true);
-              toast.error("Image failed to load");
-            }}
-          />
+          {isVideo ? (
+            <video
+              src={src}
+              controls
+              aria-label="Generated opposite of your prompt"
+              className="w-80 h-80 object-contain rounded-2xl shadow-2xl border border-white/30"
+              onError={() => setImgError(true)}
+            />
+          ) : (
+            <img
+              src={src}
+              alt="Generated opposite of your prompt"
+              className="w-80 h-80 object-cover rounded-2xl shadow-2xl border border-white/30"
+              onError={() => setImgError(true)}
+            />
+          )}
           <div className="pointer-events-none absolute inset-0 rounded-2xl bg-gradient-to-t from-black/70 via-black/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
           <div className="absolute inset-x-0 bottom-3 flex items-center justify-center gap-2 opacity-0 group-hover:opacity-100 transition-opacity duration-300">
             <button
               type="button"
               onClick={handleOpen}
               className="pointer-events-auto inline-flex items-center gap-2 px-3 py-2 rounded-xl text-sm font-medium bg-white/10 hover:bg-white/15 border border-white/20"
-              aria-label="Open image in new tab"
+              aria-label="Open visual in new tab"
               title="Open"
             >
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
@@ -96,7 +108,7 @@ export default function ImageDisplay({ imageUrl, loading }) {
               type="button"
               onClick={handleCopyUrl}
               className="pointer-events-auto inline-flex items-center gap-2 px-3 py-2 rounded-xl text-sm font-medium bg-white/10 hover:bg-white/15 border border-white/20"
-              aria-label="Copy image URL"
+              aria-label="Copy visual URL"
               title="Copy URL"
             >
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
@@ -109,7 +121,7 @@ export default function ImageDisplay({ imageUrl, loading }) {
               type="button"
               onClick={handleDownload}
               className="pointer-events-auto inline-flex items-center gap-2 px-3 py-2 rounded-xl text-sm font-medium bg-white/10 hover:bg-white/15 border border-white/20"
-              aria-label="Download image"
+              aria-label="Download visual"
               title="Download"
             >
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
@@ -124,9 +136,9 @@ export default function ImageDisplay({ imageUrl, loading }) {
       ) : (
         <div className="flex flex-col items-center justify-center w-80 h-80 bg-white/10 backdrop-blur-sm rounded-2xl border-2 border-dashed border-white/20 text-center px-4">
           <p className="text-purple-200 italic">
-            {imageUrl ? "Could not load image." : "No image yet."}
+            {mediaUrl ? "Could not load the visual." : "No visual yet."}
           </p>
-          {imageUrl && (
+          {mediaUrl && (
             <button
               type="button"
               onClick={handleRetry}

@@ -1,23 +1,20 @@
-import { Pollinations } from "@pollinations/sdk";
 import { useAuth } from "@pollinations/sdk/react";
 import { useState } from "react";
 import { toast } from "sonner";
+import { generateOppositePrompt } from "../oppositePrompt.js";
 
 export default function InputBox({
     setOppositePrompt,
-    setImageUrl,
-    setLoadingText,
-    setLoadingImage,
-    loadingText,
-    loadingImage,
+    setMedia,
+    setIsGenerating,
+    isGenerating,
 }) {
     const { apiKey, isHydrated, login } = useAuth();
     const [prompt, setPrompt] = useState("");
-    const isBusy = loadingText || loadingImage;
     const charLimit = 200;
 
     const handleGenerate = async (e) => {
-        e?.preventDefault?.();
+        e.preventDefault();
         if (!apiKey) {
             login();
             return;
@@ -33,41 +30,26 @@ export default function InputBox({
             return;
         }
 
-        setLoadingText(true);
-        setLoadingImage(true);
+        setIsGenerating(true);
         setOppositePrompt("");
-        setImageUrl("");
+        setMedia(null);
 
         try {
-            const pollinations = new Pollinations({ apiKey });
-            const oppositePrompt = (await pollinations.text(trimmed, {
-                model: "openai/gpt-5.4-nano",
-                systemPrompt: "Transform the following image prompt into its semantic opposite. Invert key attributes such as mood, lighting, subject, and environment. Respond ONLY with a short descriptive phrase (5 - 10 words), not a sentence or story. Do NOT include people, gender, or emotions unless explicitly in the original prompt. Examples: happy young woman in summer dress → sad elderly man in winter coat; bright sunny beach → dark rainy forest; cute fluffy puppy → fierce scaly dragon. Return ONLY the transformed phrase.",
-            })).trim();
-            if (!oppositePrompt) throw new Error("The model returned an empty prompt.");
-
-            setOppositePrompt(oppositePrompt);
-            setLoadingText(false);
-            toast.success("Opposite prompt generated");
-
-            const imageUrl = await pollinations.imageUrl(oppositePrompt, {
-                model: "black-forest-labs/flux.1-schnell",
-            });
-            setImageUrl(imageUrl);
+            const result = await generateOppositePrompt(trimmed, apiKey);
+            setOppositePrompt(result.prompt);
+            setMedia(result.media ?? null);
+            if (!result.media) toast.error("The agent returned a prompt without a visual.");
         } catch (error) {
             toast.error(error.message || "Failed to generate.");
         } finally {
-            setLoadingText(false);
-            setLoadingImage(false);
+            setIsGenerating(false);
         }
     };
 
     const handleClear = () => {
         setPrompt("");
         setOppositePrompt("");
-        setImageUrl("");
-        setLoadingText(false);
-        setLoadingImage(false);
+        setMedia(null);
     };
 
     const remaining = Math.max(0, charLimit - prompt.length);
@@ -92,7 +74,7 @@ export default function InputBox({
                         onChange={(e) => setPrompt(e.target.value)}
                         placeholder="e.g., A happy puppy playing in a sunny park"
                         aria-label="Prompt input"
-                        aria-invalid={prompt.trim() === "" ? "true" : "false"}
+                        disabled={!apiKey || isGenerating}
                         className="w-full resize-y min-h-28 p-4 rounded-2xl text-gray-900 placeholder:text-gray-500 focus:outline-none focus:ring-2 focus:ring-purple-400 bg-white/95 backdrop-blur-sm shadow-lg"
                         maxLength={charLimit + 50}
                     />
@@ -105,21 +87,19 @@ export default function InputBox({
             <div className="flex items-center gap-3">
                 <button
                     type="submit"
-                    disabled={!isHydrated || isBusy}
+                    disabled={!isHydrated || isGenerating}
                     className="inline-flex items-center justify-center gap-2 bg-gradient-to-r from-pink-500 to-purple-600 hover:from-pink-600 hover:to-purple-700 disabled:from-pink-500/50 disabled:to-purple-600/50 px-5 sm:px-6 py-3 rounded-2xl font-semibold transition-all duration-300 shadow-lg disabled:cursor-not-allowed"
                 >
-                    {isBusy ? (
+                    {isGenerating ? (
                         <>
                             <span className="inline-block w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
                             <span>
-                                {loadingText
-                                    ? "Processing text..."
-                                    : "Generating image..."}
+                                Generating opposite…
                             </span>
                         </>
                     ) : (
                         <>
-                            <span>{apiKey ? "Generate Opposite" : "Connect Pollinations"}</span>
+                            <span>{apiKey ? "Generate Opposite" : "Connect with Pollinations Pay"}</span>
                             <span aria-hidden>🎭</span>
                         </>
                     )}
@@ -129,7 +109,7 @@ export default function InputBox({
                     type="button"
                     onClick={handleClear}
                     disabled={
-                        isBusy || (!prompt && !loadingText && !loadingImage)
+                        isGenerating || !prompt
                     }
                     className="inline-flex items-center justify-center gap-2 px-4 py-3 rounded-2xl font-medium bg-white/10 hover:bg-white/15 border border-white/15 disabled:opacity-60 disabled:cursor-not-allowed transition-colors"
                 >

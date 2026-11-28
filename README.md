@@ -8,10 +8,9 @@ A fun and creative AI web app that transforms any image prompt into its **semant
 
 ## ✨ Features
 
-✅ Enter any creative image prompt  
-✅ Automatically generate its **opposite meaning** using the Pollinations Text API  
-✅ Generate an **AI image** of the transformed prompt using the Pollinations Image API  
-✅ Simple, fast, and fully **frontend-based (no backend required)**  
+- Enter a prompt and connect with Pollinations Pay.
+- Get the opposite prompt from the hosted Opposite Prompt agent.
+- View and download the agent’s image, video, GIF or SVG.
 
 
 ---
@@ -29,7 +28,7 @@ A fun and creative AI web app that transforms any image prompt into its **semant
 ## 🧩 Tech Stack
 
 - **Frontend:** React + Tailwind CSS  
-- **API:** [Pollinations Text & Image APIs](https://pollinations.ai/)  
+- **API:** Pollinations Responses API with the hosted Opposite Prompt agent
 
 ---
 
