@@ -6,9 +6,15 @@ import App from "./App.jsx";
 import { OPPOSITE_PROMPT_MODELS } from "./oppositePrompt.js";
 import { Toaster } from "sonner";
 
+const appKey =
+    import.meta.env.VITE_POLLINATIONS_APP_KEY ??
+    (window.location.origin + window.location.pathname === "https://opposite-prompt-generator.pollinations.app/"
+        ? "pk_T26XqlGreJ8OnDDb"
+        : undefined);
+
 createRoot(document.getElementById("root")).render(
   <StrictMode>
-    <PolliProvider appKey={import.meta.env.VITE_POLLINATIONS_APP_KEY} storage="sessionStorage" models={OPPOSITE_PROMPT_MODELS}>
+    <PolliProvider appKey={appKey} storage="sessionStorage" models={OPPOSITE_PROMPT_MODELS}>
         <App />
     </PolliProvider>
     <Toaster richColors position="top-right" />
