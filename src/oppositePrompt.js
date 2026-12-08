@@ -3,7 +3,7 @@ export const OPPOSITE_PROMPT_AGENT = "community/pollinations-ai/opposite-prompt"
 // Agent calls inherit the visitor's model restrictions for their internal requests.
 export const OPPOSITE_PROMPT_MODELS = [
     OPPOSITE_PROMPT_AGENT,
-    "z-ai/glm-5.3-flash",
+    "openai/gpt-6-luna",
     "tongyi-mai/z-image-turbo",
     "alibaba/wan-2.2-fast",
     "hotshotco/hotshot-xl",
